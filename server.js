@@ -37,14 +37,35 @@ const app = express();
 // ── 4. Security middleware ──────────────────────────
 app.use(helmet());
 
+const allowedOrigins = [
+  process.env.CLIENT_URL,
+  ...(process.env.ADDITIONAL_CLIENT_URLS || "").split(","),
+  "http://localhost:5173",
+].map((origin) => origin?.trim()).filter(Boolean);
+
+const isAllowedOrigin = (origin) => {
+  if (!origin) return true;
+  if (allowedOrigins.includes(origin)) return true;
+
+  try {
+    const { hostname } = new URL(origin);
+    return hostname === "clientfoodrush.vercel.app"
+      || (hostname.startsWith("clientfoodrush-") && hostname.endsWith(".vercel.app"));
+  } catch {
+    return false;
+  }
+};
+
 // ── 5. CORS — strict whitelist (SEC-07) ─────────────
 app.use(
   cors({
-    origin: [
-      "https://clientfoodrush.vercel.app",
-      "https://clientfoodrush-7d0pgzphs-karanmehta009s-projects.vercel.app",
-      "http://localhost:5173"
-    ],
+    origin(origin, callback) {
+      if (isAllowedOrigin(origin)) {
+        callback(null, true);
+        return;
+      }
+      callback(new Error(`CORS blocked origin: ${origin}`));
+    },
     credentials: true,
     methods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
     allowedHeaders: ["Content-Type", "Authorization"],
