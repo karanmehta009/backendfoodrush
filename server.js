@@ -40,8 +40,12 @@ app.use(helmet());
 // ── 5. CORS — strict whitelist (SEC-07) ─────────────
 app.use(
   cors({
-    origin: process.env.CLIENT_URL || "http://localhost:5173",
-    credentials: true, // allow httpOnly cookies
+    origin: [
+      process.env.CLIENT_URL,          // Production frontend
+      /\.vercel\.app$/,                // All Vercel preview URLs
+      "http://localhost:5173"          // Local dev
+    ],
+    credentials: true,
     methods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
     allowedHeaders: ["Content-Type", "Authorization"],
   })
