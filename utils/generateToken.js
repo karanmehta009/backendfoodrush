@@ -1,38 +1,46 @@
 // ─────────────────────────────────────────────
 // utils/generateToken.js
-// Centralized JWT token generation + cookie setter
+// Production-ready cookie/token utilities
 // ─────────────────────────────────────────────
 import jwt from "jsonwebtoken";
 
-// Generate access token (short-lived)
+// ── Generate Access Token ───────────────────
 export const generateAccessToken = (userId) => {
-  return jwt.sign({ id: userId }, process.env.JWT_SECRET, {
-    expiresIn: process.env.JWT_ACCESS_EXPIRY || "15m",
-  });
+  return jwt.sign(
+    { id: userId },
+    process.env.JWT_SECRET,
+    { expiresIn: "15m" }
+  );
 };
 
-// Generate refresh token (long-lived)
+// ── Generate Refresh Token ──────────────────
 export const generateRefreshToken = (userId) => {
-  return jwt.sign({ id: userId }, process.env.JWT_REFRESH_SECRET, {
-    expiresIn: process.env.JWT_REFRESH_EXPIRY || "7d",
-  });
+  return jwt.sign(
+    { id: userId },
+    process.env.JWT_REFRESH_SECRET,
+    { expiresIn: "7d" }
+  );
 };
 
-// Set tokens as httpOnly cookies on the response
+// ── Cookie Options ──────────────────────────
+const cookieOptions = {
+  httpOnly: true,
+  secure: process.env.NODE_ENV === "production",
+  sameSite:
+    process.env.NODE_ENV === "production"
+      ? "none"
+      : "lax",
+  path: "/",
+};
+
+// ── Set Tokens in Cookies ───────────────────
 export const setTokenCookies = (res, userId) => {
   const accessToken = generateAccessToken(userId);
   const refreshToken = generateRefreshToken(userId);
 
-  const cookieOptions = {
-    httpOnly: true,
-    secure: process.env.COOKIE_SECURE === "true",
-    sameSite: "lax",
-    path: "/",
-  };
-
   res.cookie("accessToken", accessToken, {
     ...cookieOptions,
-    maxAge: 15 * 60 * 1000, // 15 minutes
+    maxAge: 15 * 60 * 1000, // 15 min
   });
 
   res.cookie("refreshToken", refreshToken, {
@@ -40,12 +48,19 @@ export const setTokenCookies = (res, userId) => {
     maxAge: 7 * 24 * 60 * 60 * 1000, // 7 days
   });
 
-  return { accessToken, refreshToken };
+  return {
+    accessToken,
+    refreshToken,
+  };
 };
 
-// Clear token cookies (for logout)
+// ── Clear Cookies ───────────────────────────
 export const clearTokenCookies = (res) => {
-  const options = { httpOnly: true, path: "/" };
-  res.clearCookie("accessToken", options);
-  res.clearCookie("refreshToken", options);
+  res.clearCookie("accessToken", {
+    ...cookieOptions,
+  });
+
+  res.clearCookie("refreshToken", {
+    ...cookieOptions,
+  });
 };
