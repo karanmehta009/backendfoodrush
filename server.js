@@ -41,9 +41,9 @@ app.use(helmet());
 app.use(
   cors({
     origin: [
-      process.env.CLIENT_URL,          // Production frontend
-      /\.vercel\.app$/,                // All Vercel preview URLs
-      "http://localhost:5173"          // Local dev
+      "https://clientfoodrush.vercel.app",
+      "https://clientfoodrush-7d0pgzphs-karanmehta009s-projects.vercel.app",
+      "http://localhost:5173"
     ],
     credentials: true,
     methods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
